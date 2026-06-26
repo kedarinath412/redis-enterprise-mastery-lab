@@ -1,0 +1,5 @@
+databaseChangeLog:
+  - include:
+      file: db/changelog/changes/001-create-product-and-inventory-tables.sql
+  - include:
+      file: db/changelog/changes/002-seed-product-and-inventory-data.sql
