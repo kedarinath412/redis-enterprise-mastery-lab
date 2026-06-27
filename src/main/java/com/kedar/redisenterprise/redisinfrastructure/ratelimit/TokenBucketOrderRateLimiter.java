@@ -22,11 +22,14 @@ public class TokenBucketOrderRateLimiter {
             local tokens = tonumber(redis.call('HGET', key, 'tokens'))
             local lastRefillMillis = tonumber(redis.call('HGET', key, 'lastRefillMillis'))
 
+            -- Missing state means this user has a fresh, full bucket.
             if tokens == nil or lastRefillMillis == nil then
               tokens = capacity
               lastRefillMillis = nowMillis
             end
 
+            -- Refill is based on elapsed time since the last decision, capped
+            -- at capacity so an idle user can burst only up to bucket size.
             local elapsedMillis = math.max(0, nowMillis - lastRefillMillis)
             local earnedTokens = elapsedMillis * refillTokensPerMillis
             local refilledTokens = math.min(capacity, tokens + earnedTokens)
@@ -35,6 +38,8 @@ public class TokenBucketOrderRateLimiter {
             local retryAfterSeconds = 0
             local newTokens = refilledTokens
 
+            -- Refill and consume happen in one Lua script so two concurrent
+            -- requests cannot both spend the same last token.
             if refilledTokens >= cost then
               allowed = 1
               newTokens = refilledTokens - cost
@@ -66,11 +71,15 @@ public class TokenBucketOrderRateLimiter {
     }
 
     public RateLimitResult check(String username) {
+        // One Redis Hash stores the user's bucket: tokens + lastRefillMillis.
+        // Lua owns the full read/refill/consume/write decision atomically.
         String key = keys.tokenBucket(username);
         double refillTokensPerMillis = (double) properties.tokenBucketRefillTokens()
                 / properties.tokenBucketRefillPeriod().toMillis();
         double refillTokensPerSecond = refillTokensPerMillis * 1_000.0;
 
+        // The script returns primitive values to keep Java deserialization simple:
+        // allowed flag, capacity, floored remaining tokens, and retry-after seconds.
         List<?> values = redisTemplate.execute(
                 TOKEN_BUCKET_SCRIPT,
                 List.of(key),

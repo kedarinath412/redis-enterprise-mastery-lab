@@ -22,12 +22,19 @@ public class FixedWindowOrderRateLimiter {
     }
 
     public RateLimitResult check(String username) {
+        // One Redis String counter is used for each user and fixed time bucket.
+        // A new bucket creates a new key, while old buckets disappear through TTL.
         String key = keys.fixedWindow(username);
+
+        // INCR is atomic in Redis: concurrent app instances share one counter and
+        // receive serialized counts such as 1, 2, 3 for the same key.
         Long count = redisTemplate.opsForValue().increment(key);
         if (count == null) {
             throw new IllegalStateException("Redis did not return a fixed-window counter value.");
         }
         if (count == 1L) {
+            // Attach expiration only when the counter is first created. Resetting
+            // TTL on every request would turn the fixed bucket into a moving one.
             redisTemplate.expire(key, properties.fixedWindow());
         }
 

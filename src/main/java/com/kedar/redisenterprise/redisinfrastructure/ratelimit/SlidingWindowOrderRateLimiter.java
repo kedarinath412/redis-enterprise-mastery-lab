@@ -27,10 +27,14 @@ public class SlidingWindowOrderRateLimiter {
     }
 
     public RateLimitResult check(String username) {
+        // One Redis Sorted Set is used per user. Each accepted request is a member
+        // scored by request time, so the set acts as a rolling request timeline.
         String key = keys.slidingWindow(username);
         long nowMillis = clock.millis();
         long cutoffMillis = nowMillis - properties.slidingWindow().toMillis();
 
+        // Remove timestamps outside the rolling window before counting. This
+        // makes ZCARD represent "requests accepted in the last N milliseconds".
         redisTemplate.opsForZSet().removeRangeByScore(key, 0, cutoffMillis);
         Long count = redisTemplate.opsForZSet().zCard(key);
         if (count == null) {
@@ -45,11 +49,14 @@ public class SlidingWindowOrderRateLimiter {
                     limit,
                     0,
                     retryAfterSeconds(key, properties.slidingWindow()),
-                    key);
+                key);
         }
 
+        // The score is the timestamp used for range removal. The member also
+        // includes a UUID so two requests in the same millisecond do not collide.
         String member = nowMillis + ":" + UUID.randomUUID();
         redisTemplate.opsForZSet().add(key, member, nowMillis);
+        // Expire idle users' timelines so rate-limit state does not grow forever.
         redisTemplate.expire(key, properties.slidingWindow());
 
         return new RateLimitResult(
