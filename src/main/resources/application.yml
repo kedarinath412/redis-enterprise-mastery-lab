@@ -71,7 +71,7 @@ management:
 info:
   app:
     name: ${spring.application.name}
-    phase: 4
+    phase: 5
     description: Enterprise order platform Redis mastery lab
 
 app:
@@ -83,3 +83,14 @@ app:
     product-cache:
       key-prefix: ${REDIS_PRODUCT_CACHE_KEY_PREFIX:rem:local:cache:product}
       ttl: ${REDIS_PRODUCT_CACHE_TTL:10m}
+    order-rate-limit:
+      key-prefix: ${REDIS_ORDER_RATE_LIMIT_KEY_PREFIX:rem:local:ratelimit:orders}
+      fixed-window-limit: ${REDIS_ORDER_FIXED_WINDOW_LIMIT:5}
+      fixed-window: ${REDIS_ORDER_FIXED_WINDOW:1m}
+      sliding-window-limit: ${REDIS_ORDER_SLIDING_WINDOW_LIMIT:5}
+      sliding-window: ${REDIS_ORDER_SLIDING_WINDOW:1m}
+      token-bucket-capacity: ${REDIS_ORDER_TOKEN_BUCKET_CAPACITY:5}
+      token-bucket-refill-tokens: ${REDIS_ORDER_TOKEN_BUCKET_REFILL_TOKENS:1}
+      token-bucket-refill-period: ${REDIS_ORDER_TOKEN_BUCKET_REFILL_PERIOD:1s}
+      token-bucket-cost: ${REDIS_ORDER_TOKEN_BUCKET_COST:1}
+      token-bucket-ttl: ${REDIS_ORDER_TOKEN_BUCKET_TTL:10m}

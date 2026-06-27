@@ -9,7 +9,7 @@ Each phase has a living document containing the concepts, design decisions, Redi
 | 2 | Cache-aside product cache | Complete | [Phase 2 notes](phase-02-product-cache-aside.md) |
 | 3 | Spring Cache abstraction | Complete | [Phase 3 notes](phase-03-spring-cache-abstraction.md) |
 | 4 | Redis-backed sessions | Complete | [Phase 4 notes](phase-04-redis-backed-sessions.md) |
-| 5 | Rate limiting | Not started | Created when Phase 5 begins |
+| 5 | Rate limiting | Complete | [Phase 5 notes](phase-05-rate-limiting.md) |
 | 6 | Distributed inventory locking | Not started | Created when Phase 6 begins |
 | 7 | Real-time counters | Not started | Created when Phase 7 begins |
 | 8 | Sorted-set leaderboard | Not started | Created when Phase 8 begins |
